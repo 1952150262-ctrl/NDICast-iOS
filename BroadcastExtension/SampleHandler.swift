@@ -79,7 +79,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
             let already = self.sentSinceTick
             self.sentSinceTick = false
             self.lock.unlock()
-            if !already, let b = buf { self.sender?.send(b) }
+            // 不补重复帧：只在新帧到达时发送（省带宽，接收端仍按声明的 fps 浅缓冲）
+            _ = buf; _ = already
         }
         t.resume()
         ticker = t

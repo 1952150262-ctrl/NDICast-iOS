@@ -4,7 +4,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRCROOT = "$(SRCROOT)"
 
-SIZES = [(320, "SIZE_320"), (416, ""), (640, "SIZE_640")]
+SIZES = [(416, ""), (640, "SIZE_640")]
 FPS = [(60, ""), (120, "FPS_120")]
 ROTS = [(0, "ROT_0"), (90, "ROT_90"), (180, "ROT_180"), (270, "ROT_270")]
 
