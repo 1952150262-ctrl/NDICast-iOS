@@ -38,5 +38,7 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>NDI 需要访问本地网络来发布视频源给电脑接收</string>
+	<key>NSMotionUsageDescription</key>
+	<string>用于判断手机握持方向，自动校正画面旋转</string>
 </dict>
 </plist>

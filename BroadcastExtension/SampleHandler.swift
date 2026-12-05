@@ -3,9 +3,10 @@ import CoreImage
 import CoreVideo
 import CoreMedia
 import CoreGraphics
+import CoreMotion
 import UIKit
 
-// ── 构建期常量（CI 编译时传入 SIZE_320/SIZE_640 与 FPS_120）
+// ── 构建期常量（CI 传入 SIZE_320/SIZE_640 与 FPS_120）
 #if SIZE_320
 let kDefaultSize = 320
 #elseif SIZE_640
@@ -20,7 +21,7 @@ let kDefaultFps = 120
 let kDefaultFps = 60
 #endif
 
-/// 广播扩展：读方向 → 旋转 → 居中方形裁剪 → 缩放到 N×N → NDI 发送
+/// 广播扩展：自动判定握持方向 → 旋转 → 居中方形裁剪 → 缩放到 N×N → NDI
 final class SampleHandler: RPBroadcastSampleHandler {
 
     private var sender: NDISender?
@@ -30,10 +31,14 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private let orientationKey = "RPVideoSampleOrientationKey" as CFString
 
     private var frames = 0
-    private var latest: CVPixelBuffer?          // 最近一帧（120fps 补帧用）
+    private var latest: CVPixelBuffer?
     private var ticker: DispatchSourceTimer?
     private var sentSinceTick = false
     private let lock = NSLock()
+
+    // 用重力感应判断握持方向（ReplayKit 的附件在很多机型上拿不到）
+    private let motion = CMMotionManager()
+    private var motionOrientation: CGImagePropertyOrientation = .left
 
     override func broadcastStarted(withSetupInfo: [String: NSObject]?) {
         Status.reset()
@@ -47,10 +52,54 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
         context = CIContext(options: [.cacheIntermediates: false])
 
-        // 帧时钟：按目标帧率把画面推出去（没有新帧时重发上一帧 → 120fps 恒速）
+        startMotion()
+        startTicker()
+    }
+
+    override func broadcastFinished() {
+        ticker?.cancel(); ticker = nil
+        motion.stopAccelerometerUpdates()
+        Status.write("finished, frames=\(frames) ori=\(motionOrientation.rawValue)")
+        sender = nil
+        context = nil
+    }
+
+    // MARK: - 方向
+
+    private func startMotion() {
+        guard motion.isAccelerometerAvailable else {
+            Status.write("accelerometer 不可用，用默认 .left")
+            return
+        }
+        motion.accelerometerUpdateInterval = 0.05
+        motion.startAccelerometerUpdates()
+        // 200ms 后取一次稳定的重力值
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.refreshOrientation()
+        }
+    }
+
+    private func refreshOrientation() {
+        guard let a = motion.accelerometerData?.acceleration else { return }
+        let o: CGImagePropertyOrientation
+        if abs(a.x) > abs(a.y) {
+            // 横握：x 为正 = 机身向右倒
+            o = a.x > 0 ? .left : .right
+        } else {
+            // 竖握
+            o = a.y > 0 ? .up : .down
+        }
+        if o != motionOrientation {
+            motionOrientation = o
+            Status.write("orientation -> \(o.rawValue) (ax=\(String(format: "%.2f", a.x)) ay=\(String(format: "%.2f", a.y)))")
+        }
+    }
+
+    // MARK: - 帧时钟（120fps 补帧）
+
+    private func startTicker() {
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "ndi.tick"))
-        let interval = 1.0 / Double(fps)
-        t.schedule(deadline: .now(), repeating: interval, leeway: .milliseconds(1))
+        t.schedule(deadline: .now(), repeating: 1.0 / Double(fps), leeway: .milliseconds(1))
         t.setEventHandler { [weak self] in
             guard let self = self else { return }
             self.lock.lock()
@@ -58,32 +107,28 @@ final class SampleHandler: RPBroadcastSampleHandler {
             let already = self.sentSinceTick
             self.sentSinceTick = false
             self.lock.unlock()
-            // 有新帧时已经在 processSampleBuffer 里发过，这里只补帧
             if !already, let b = buf { self.sender?.send(b) }
         }
         t.resume()
         ticker = t
     }
 
-    override func broadcastFinished() {
-        ticker?.cancel()
-        ticker = nil
-        Status.write("finished, frames=\(frames)")
-        sender = nil
-        context = nil
-    }
+    // MARK: - 主处理
 
     override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
         guard sampleBufferType == .video else { return }
         frames += 1
-        if frames % 120 == 0 { Status.write("frames=\(frames)") }
+        if frames % 120 == 0 {
+            refreshOrientation()
+            Status.write("frames=\(frames) ori=\(motionOrientation.rawValue)")
+        }
 
         guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
               let sender = sender,
               let context = context else { return }
 
-        // 系统附件拿不到时退回固定 90°（iPhone 面板竖置）
-        var orientation: CGImagePropertyOrientation = .left
+        // 有系统附件就用附件，否则用重力感应结果
+        var orientation = motionOrientation
         if let num = CMGetAttachment(sampleBuffer, key: orientationKey, attachmentModeOut: nil) as? NSNumber,
            let o = CGImagePropertyOrientation(rawValue: num.uint32Value) {
             orientation = o
