@@ -5,38 +5,14 @@ import CoreMedia
 import CoreGraphics
 import UIKit
 
-// ── 构建期常量（CI 传入）
-#if SIZE_320
-let kDefaultSize = 320
-#elseif SIZE_640
-let kDefaultSize = 640
-#else
-let kDefaultSize = 416
-#endif
-
-#if FPS_120
-let kDefaultFps = 120
-#else
-let kDefaultFps = 60
-#endif
-
-#if ROT_90
-let kRotation = CGImagePropertyOrientation.left      // 逆时针 90°
-#elseif ROT_180
-let kRotation = CGImagePropertyOrientation.down      // 180°
-#elseif ROT_270
-let kRotation = CGImagePropertyOrientation.right     // 顺时针 90°
-#else
-let kRotation = CGImagePropertyOrientation.left
-#endif
-
-/// 广播扩展：按编译期指定的旋转角 → 居中方形裁剪 → 缩放到 N×N → NDI 发送
+/// 广播扩展：从共享设置读取 尺寸/帧率/旋转 → 居中方形裁剪 → NDI 发送
 final class SampleHandler: RPBroadcastSampleHandler {
 
     private var sender: NDISender?
     private var context: CIContext?
-    private let side = kDefaultSize
-    private let fps = kDefaultFps
+    private var side = 416
+    private var fps = 120
+    private var rotation: CGImagePropertyOrientation = .left
 
     private var frames = 0
     private var latest: CVPixelBuffer?
@@ -45,8 +21,20 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private let lock = NSLock()
 
     override func broadcastStarted(withSetupInfo: [String: NSObject]?) {
+        let cfg = SettingsStore.load()
+        side = [320, 416, 640].contains(cfg.size) ? cfg.size : 416
+        fps = cfg.fps == 120 ? 120 : 60
+        switch cfg.rotation {
+        case 180: rotation = .down
+        case 270: rotation = .right
+        default:  rotation = .left
+        }
+
+        // 回报给主 App：扩展到底读到了什么（用于判断沙盒是否共享）
+        SettingsStore.save(cfg)
+
         Status.reset()
-        Status.write("start size=\(side) fps=\(fps) rot=\(kRotation.rawValue)")
+        Status.write("start size=\(side) fps=\(fps) rot=\(cfg.rotation)")
 
         let ok = NDIlib_initialize()
         Status.write("NDIlib_initialize -> \(ok)")
@@ -90,7 +78,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
               let sender = sender,
               let context = context else { return }
 
-        let src = CIImage(cvPixelBuffer: imageBuffer).oriented(kRotation)
+        let src = CIImage(cvPixelBuffer: imageBuffer).oriented(rotation)
         let ext = src.extent
         guard ext.width > 1, ext.height > 1 else { return }
 

@@ -1,50 +1,85 @@
 import SwiftUI
 import ReplayKit
 
-let APP_GROUP = "group.com.local.ndicast"
-let KEY_SIZE = "cropSize"
-
 struct ContentView: View {
+    @State private var size = 416
+    @State private var fps = 120
+    @State private var rotation = 90
+    @State private var probe = ""
+    @State private var timer: Timer?
+
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("NDI 屏幕采集").font(.title2).bold()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("输出尺寸").font(.subheadline).foregroundColor(.secondary)
+                    Picker("尺寸", selection: $size) {
+                        Text("320").tag(320)
+                        Text("416").tag(416)
+                        Text("640").tag(640)
+                    }.pickerStyle(.segmented)
 
-                    Group {
-                        Text("用法").font(.headline)
-                        Text("1. 点下面的红色按钮开始广播\n2. 在系统广播列表里选一个：\n     尺寸(320/416/640) × 帧率(60/120) × 旋转(90/180/270)\n3. 电脑 NDI 里选同名源 iPhone NDI\n4. 角度不对就换一个扩展，直到画面正立")
-                            .font(.footnote)
-                    }
+                    Text("帧率").font(.subheadline).foregroundColor(.secondary)
+                    Picker("帧率", selection: $fps) {
+                        Text("60 fps").tag(60)
+                        Text("120 fps").tag(120)
+                    }.pickerStyle(.segmented)
+
+                    Text("画面旋转").font(.subheadline).foregroundColor(.secondary)
+                    Picker("旋转", selection: $rotation) {
+                        Text("90°").tag(90)
+                        Text("180°").tag(180)
+                        Text("270°").tag(270)
+                    }.pickerStyle(.segmented)
 
                     HStack(spacing: 16) {
-                        BroadcastPicker()
-                            .frame(width: 44, height: 44)
-                        Text("开始广播").font(.footnote).foregroundColor(.secondary)
+                        BroadcastPicker().frame(width: 44, height: 44)
+                        Text("设置好参数 → 点这里开始广播").font(.footnote).foregroundColor(.secondary)
                     }
 
                     Divider()
 
-                    Text("说明").font(.headline)
-                    Text("尺寸与帧率是编译期固定在各扩展里的（免费证书不支持 App Group 共享设置）。\n所以「选择」发生在系统广播面板：点哪个扩展，就用哪个尺寸/帧率。")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Text("提示：若本地网络权限没开，去 设置 → 隐私与安全性 → 本地网络 打开本 App。")
-                        .font(.caption2).foregroundColor(.secondary)
+                    HStack {
+                        Text("扩展状态").font(.headline)
+                        Spacer()
+                        Button("刷新") { probe = SettingsStore.probe() + "\n---\n" + Status.read() }
+                            .buttonStyle(.bordered)
+                    }
+                    Text(probe)
+                        .font(.system(.caption2, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8)
+                        .background(Color.secondary.opacity(0.1))
+                        .cornerRadius(8)
                 }
                 .padding()
             }
             .navigationBarTitle("NDI Cast", displayMode: .inline)
-            .onAppear { NDIPermission.warmup() }
+            .onAppear {
+                let cfg = SettingsStore.load()
+                size = cfg.size; fps = cfg.fps; rotation = cfg.rotation
+                NDIPermission.warmup()
+                probe = SettingsStore.probe()
+                timer?.invalidate()
+                timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
+                    probe = SettingsStore.probe()
+                }
+            }
+            .onDisappear { timer?.invalidate() }
+            .onChange(of: size) { _ in persist() }
+            .onChange(of: fps) { _ in persist() }
+            .onChange(of: rotation) { _ in persist() }
         }
+    }
+
+    private func persist() {
+        SettingsStore.save(Settings(size: size, fps: fps, rotation: rotation))
     }
 }
 
 struct BroadcastPicker: UIViewRepresentable {
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-        // 不指定 preferredExtension，让系统列出本 App 的全部广播扩展
         v.showsMicrophoneButton = false
         return v
     }
