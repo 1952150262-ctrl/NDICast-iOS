@@ -7,13 +7,15 @@ final class NDISender {
     private var instance: NDIlib_send_instance_t?
     private var pool: CVPixelBufferPool?
     private let side: Int
+    private let fps: Int
     private var lastBuffers: [CVPixelBuffer] = []
     private var nameBuffer: UnsafeMutablePointer<CChar>?
 
     var isReady: Bool { instance != nil }
 
-    init(side: Int) {
+    init(side: Int, fps: Int = 60) {
         self.side = side
+        self.fps = fps
 
         nameBuffer = strdup("iPhone NDI")
         var settings = NDIlib_send_create_t()
@@ -57,8 +59,8 @@ final class NDISender {
         frame.xres = Int32(side)
         frame.yres = Int32(side)
         frame.FourCC = NDIlib_FourCC_video_type_BGRA
-        frame.frame_rate_N = 60000
-        frame.frame_rate_D = 1001
+        frame.frame_rate_N = Int32(fps * 1000)
+        frame.frame_rate_D = 1000
         frame.picture_aspect_ratio = 1.0
         frame.frame_format_type = NDIlib_frame_format_type_progressive
         frame.line_stride_in_bytes = Int32(stride)

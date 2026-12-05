@@ -8,6 +8,12 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [ "320", "416", "640" ]
+        fps:  [ "60", "120" ]
+    name: build-${{ matrix.size }}-${{ matrix.fps }}
     steps:
       - uses: actions/checkout@v4
 
@@ -19,18 +25,21 @@ jobs:
 
       - name: Prepare NDI library
         run: |
-          ls -l vendor/NDI
           if [ -f vendor/NDI/libndi_ios.a.gz ] && [ ! -f vendor/NDI/libndi_ios.a ]; then
             gunzip -c vendor/NDI/libndi_ios.a.gz > vendor/NDI/libndi_ios.a
           fi
           ls -lh vendor/NDI/libndi_ios.a
-          ls vendor/NDI/include | head -5
 
       - name: Generate project
         run: xcodegen generate
 
       - name: Build (unsigned)
+        env:
+          SIZE_FLAG: ${{ matrix.size == '320' && 'SIZE_320' || (matrix.size == '640' && 'SIZE_640' || '') }}
+          FPS_FLAG:  ${{ matrix.fps  == '120' && 'FPS_120'  || '' }}
         run: |
+          COND="$SIZE_FLAG $FPS_FLAG"
+          echo "SWIFT_ACTIVE_COMPILATION_CONDITIONS = $COND"
           xcodebuild \
             -project NDICast.xcodeproj \
             -scheme NDICast \
@@ -40,16 +49,18 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$COND" \
             build
 
       - name: Package IPA
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/NDICast.app Payload/
-          zip -qry NDICast-unsigned.ipa Payload
-          ls -lh NDICast-unsigned.ipa
+          OUT="NDICast-${{ matrix.size }}-${{ matrix.fps }}fps.ipa"
+          zip -qry "$OUT" Payload
+          ls -lh "$OUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NDICast-unsigned
-          path: NDICast-unsigned.ipa
+          name: NDICast-${{ matrix.size }}-${{ matrix.fps }}fps
+          path: NDICast-${{ matrix.size }}-${{ matrix.fps }}fps.ipa
