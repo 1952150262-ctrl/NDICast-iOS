@@ -2,78 +2,59 @@ import SwiftUI
 import ReplayKit
 
 struct ContentView: View {
-    @State private var size = 416
-    @State private var fps = 120
-    @State private var rotation = 90
-    @State private var probe = ""
-    @State private var timer: Timer?
+    private let extensions: [String] = {
+        var list: [String] = []
+        for size in [320, 416, 640] {
+            for fps in [60, 120] {
+                for rot in [0, 90, 180, 270] {
+                    list.append("NDI \(size) \(fps)fps \(rot)deg")
+                }
+            }
+        }
+        list.append("NDI Measure nocrop")
+        return list
+    }()
 
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("输出尺寸").font(.subheadline).foregroundColor(.secondary)
-                    Picker("尺寸", selection: $size) {
-                        Text("320").tag(320)
-                        Text("416").tag(416)
-                        Text("640").tag(640)
-                    }.pickerStyle(.segmented)
-
-                    Text("帧率").font(.subheadline).foregroundColor(.secondary)
-                    Picker("帧率", selection: $fps) {
-                        Text("60 fps").tag(60)
-                        Text("120 fps").tag(120)
-                    }.pickerStyle(.segmented)
-
-                    Text("画面旋转").font(.subheadline).foregroundColor(.secondary)
-                    Picker("旋转", selection: $rotation) {
-                        Text("90°").tag(90)
-                        Text("180°").tag(180)
-                        Text("270°").tag(270)
-                    }.pickerStyle(.segmented)
-
+                VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 16) {
                         BroadcastPicker().frame(width: 44, height: 44)
-                        Text("设置好参数 → 点这里开始广播").font(.footnote).foregroundColor(.secondary)
+                        VStack(alignment: .leading) {
+                            Text("点这里开始广播").font(.headline)
+                            Text("然后在系统列表里选一个扩展").font(.caption).foregroundColor(.secondary)
+                        }
                     }
 
                     Divider()
 
-                    HStack {
-                        Text("扩展状态").font(.headline)
-                        Spacer()
-                        Button("刷新") { probe = SettingsStore.probe() + "\n---\n" + Status.read() }
-                            .buttonStyle(.bordered)
+                    Text("可选扩展（共 \(extensions.count) 个）").font(.headline)
+                    Text("尺寸 × 帧率 × 旋转角度，编译期已固定，选中即生效。")
+                        .font(.caption).foregroundColor(.secondary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(extensions, id: \.self) { name in
+                            Text(name)
+                                .font(.system(.caption, design: .monospaced))
+                        }
                     }
-                    Text(probe)
-                        .font(.system(.caption2, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8)
-                        .background(Color.secondary.opacity(0.1))
-                        .cornerRadius(8)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.secondary.opacity(0.08))
+                    .cornerRadius(8)
+
+                    Divider()
+
+                    Text("说明").font(.headline)
+                    Text("免费证书不支持 App Group，App 与广播扩展无法共享设置，所以尺寸/帧率/角度由各扩展编译期固定，「选择」在系统广播面板里完成。\n\n若本地网络权限没开：设置 → 隐私与安全性 → 本地网络 → 打开 NDI Cast。")
+                        .font(.caption2).foregroundColor(.secondary)
                 }
                 .padding()
             }
             .navigationBarTitle("NDI Cast", displayMode: .inline)
-            .onAppear {
-                let cfg = SettingsStore.load()
-                size = cfg.size; fps = cfg.fps; rotation = cfg.rotation
-                NDIPermission.warmup()
-                probe = SettingsStore.probe()
-                timer?.invalidate()
-                timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
-                    probe = SettingsStore.probe()
-                }
-            }
-            .onDisappear { timer?.invalidate() }
-            .onChange(of: size) { _ in persist() }
-            .onChange(of: fps) { _ in persist() }
-            .onChange(of: rotation) { _ in persist() }
+            .onAppear { NDIPermission.warmup() }
         }
-    }
-
-    private func persist() {
-        SettingsStore.save(Settings(size: size, fps: fps, rotation: rotation))
     }
 }
 
