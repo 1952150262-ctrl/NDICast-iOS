@@ -48,17 +48,41 @@ targets:
     sources:
       - path: NDICast
     dependencies:
-      - target: Ext320x60
+      - target: Ext320x60r90
         embed: true
-      - target: Ext320x120
+      - target: Ext320x60r180
         embed: true
-      - target: Ext416x60
+      - target: Ext320x60r270
         embed: true
-      - target: Ext416x120
+      - target: Ext320x120r90
         embed: true
-      - target: Ext640x60
+      - target: Ext320x120r180
         embed: true
-      - target: Ext640x120
+      - target: Ext320x120r270
+        embed: true
+      - target: Ext416x60r90
+        embed: true
+      - target: Ext416x60r180
+        embed: true
+      - target: Ext416x60r270
+        embed: true
+      - target: Ext416x120r90
+        embed: true
+      - target: Ext416x120r180
+        embed: true
+      - target: Ext416x120r270
+        embed: true
+      - target: Ext640x60r90
+        embed: true
+      - target: Ext640x60r180
+        embed: true
+      - target: Ext640x60r270
+        embed: true
+      - target: Ext640x120r90
+        embed: true
+      - target: Ext640x120r180
+        embed: true
+      - target: Ext640x120r270
         embed: true
       - framework: vendor/NDI/libndi_ios.a
         embed: false
@@ -84,49 +108,146 @@ targets:
           -framework Security
           -framework CoreFoundation
 
-  Ext320x60:
+  Ext320x60r90:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b32060
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: SIZE_320
-        XP_NAME: "NDI 320 60fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b32060r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 ROT_90"
+        XP_NAME: "NDI 320 60fps 90"
 
-  Ext320x120:
+  Ext320x60r180:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b320120
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 FPS_120"
-        XP_NAME: "NDI 320 120fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b32060r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 ROT_180"
+        XP_NAME: "NDI 320 60fps 180"
 
-  Ext416x60:
+  Ext320x60r270:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b41660
-        XP_NAME: "NDI 416 60fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b32060r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 ROT_270"
+        XP_NAME: "NDI 320 60fps 270"
 
-  Ext416x120:
+  Ext320x120r90:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b416120
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: FPS_120
-        XP_NAME: "NDI 416 120fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b320120r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 FPS_120 ROT_90"
+        XP_NAME: "NDI 320 120fps 90"
 
-  Ext640x60:
+  Ext320x120r180:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b64060
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: SIZE_640
-        XP_NAME: "NDI 640 60fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b320120r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 FPS_120 ROT_180"
+        XP_NAME: "NDI 320 120fps 180"
 
-  Ext640x120:
+  Ext320x120r270:
     templates: [BroadcastExt]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b640120
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 FPS_120"
-        XP_NAME: "NDI 640 120fps"
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b320120r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_320 FPS_120 ROT_270"
+        XP_NAME: "NDI 320 120fps 270"
+
+  Ext416x60r90:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b41660r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "ROT_90"
+        XP_NAME: "NDI 416 60fps 90"
+
+  Ext416x60r180:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b41660r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "ROT_180"
+        XP_NAME: "NDI 416 60fps 180"
+
+  Ext416x60r270:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b41660r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "ROT_270"
+        XP_NAME: "NDI 416 60fps 270"
+
+  Ext416x120r90:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b416120r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "FPS_120 ROT_90"
+        XP_NAME: "NDI 416 120fps 90"
+
+  Ext416x120r180:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b416120r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "FPS_120 ROT_180"
+        XP_NAME: "NDI 416 120fps 180"
+
+  Ext416x120r270:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b416120r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "FPS_120 ROT_270"
+        XP_NAME: "NDI 416 120fps 270"
+
+  Ext640x60r90:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b64060r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 ROT_90"
+        XP_NAME: "NDI 640 60fps 90"
+
+  Ext640x60r180:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b64060r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 ROT_180"
+        XP_NAME: "NDI 640 60fps 180"
+
+  Ext640x60r270:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b64060r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 ROT_270"
+        XP_NAME: "NDI 640 60fps 270"
+
+  Ext640x120r90:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b640120r90
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 FPS_120 ROT_90"
+        XP_NAME: "NDI 640 120fps 90"
+
+  Ext640x120r180:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b640120r180
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 FPS_120 ROT_180"
+        XP_NAME: "NDI 640 120fps 180"
+
+  Ext640x120r270:
+    templates: [BroadcastExt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ndicast.b640120r270
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SIZE_640 FPS_120 ROT_270"
+        XP_NAME: "NDI 640 120fps 270"

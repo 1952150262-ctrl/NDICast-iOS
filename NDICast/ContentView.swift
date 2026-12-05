@@ -13,7 +13,7 @@ struct ContentView: View {
 
                     Group {
                         Text("用法").font(.headline)
-                        Text("1. 点下面的红色按钮开始广播\n2. 在系统的广播列表里选一个源：\n     NDI 320 60fps\n     NDI 320 120fps\n     NDI 416 60fps\n     NDI 416 120fps\n     NDI 640 60fps\n     NDI 640 120fps\n3. 电脑 NDI 里选同名源（iPhone NDI）")
+                        Text("1. 点下面的红色按钮开始广播\n2. 在系统广播列表里选一个：\n     尺寸(320/416/640) × 帧率(60/120) × 旋转(90/180/270)\n3. 电脑 NDI 里选同名源 iPhone NDI\n4. 角度不对就换一个扩展，直到画面正立")
                             .font(.footnote)
                     }
 
