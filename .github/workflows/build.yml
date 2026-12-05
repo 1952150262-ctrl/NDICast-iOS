@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -43,8 +46,6 @@ jobs:
       - name: Package IPA
         run: |
           APP=build/Build/Products/Release-iphoneos/NDICast.app
-          echo "--- embedded appex ---"
-          ls -1 "$APP/PlugIns" || true
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry NDICast-allinone.ipa Payload
@@ -54,3 +55,12 @@ jobs:
         with:
           name: NDICast-allinone
           path: NDICast-allinone.ipa
+
+      - name: Publish to Release (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "NDICast latest"
+          body: "自动构建产物（未签名，需自签安装）"
+          files: NDICast-allinone.ipa
+          make_latest: true
