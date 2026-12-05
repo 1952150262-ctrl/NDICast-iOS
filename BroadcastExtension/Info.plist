@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>NDI Screen</string>
+	<string>$(XP_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,6 +20,13 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ndi._tcp</string>
+		<string>_ndi._udp</string>
+		<string>_ndi._tcp.</string>
+		<string>_ndi._udp.</string>
+	</array>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
@@ -31,12 +38,5 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>NDI 需要访问本地网络来发布视频源给电脑接收</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_ndi._tcp</string>
-		<string>_ndi._udp</string>
-		<string>_ndi._tcp.</string>
-		<string>_ndi._udp.</string>
-	</array>
 </dict>
 </plist>

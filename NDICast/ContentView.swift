@@ -5,46 +5,30 @@ let APP_GROUP = "group.com.local.ndicast"
 let KEY_SIZE = "cropSize"
 
 struct ContentView: View {
-    @AppStorage(KEY_SIZE, store: UserDefaults(suiteName: APP_GROUP)) private var size: Int = 416
-    @State private var statusText: String = "(点刷新查看广播扩展状态)"
-    @State private var timer: Timer?
-
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("输出尺寸（居中方形裁剪）").font(.subheadline).foregroundColor(.secondary)
-                    Picker("尺寸", selection: $size) {
-                        Text("320").tag(320)
-                        Text("416").tag(416)
-                        Text("640").tag(640)
-                    }
-                    .pickerStyle(.segmented)
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("NDI 屏幕采集").font(.title2).bold()
 
-                    Text("注意：免费证书签名时 App Group 不可用，扩展里的尺寸/帧率以「构建版本」为准（本包已按 CI 编译参数固定）。")
-                        .font(.caption2).foregroundColor(.secondary)
+                    Group {
+                        Text("用法").font(.headline)
+                        Text("1. 点下面的红色按钮开始广播\n2. 在系统的广播列表里选一个源：\n     NDI 320 60fps\n     NDI 320 120fps\n     NDI 416 60fps\n     NDI 416 120fps\n     NDI 640 60fps\n     NDI 640 120fps\n3. 电脑 NDI 里选同名源（iPhone NDI）")
+                            .font(.footnote)
+                    }
 
                     HStack(spacing: 16) {
                         BroadcastPicker()
                             .frame(width: 44, height: 44)
-                        Text("点这里开始广播（选「NDI Screen」）").font(.footnote).foregroundColor(.secondary)
+                        Text("开始广播").font(.footnote).foregroundColor(.secondary)
                     }
 
                     Divider()
 
-                    HStack {
-                        Text("广播扩展状态").font(.headline)
-                        Spacer()
-                        Button("刷新") { statusText = Status.read() }
-                            .buttonStyle(.bordered)
-                    }
-
-                    Text(statusText)
-                        .font(.system(.caption, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8)
-                        .background(Color.secondary.opacity(0.1))
-                        .cornerRadius(8)
+                    Text("说明").font(.headline)
+                    Text("尺寸与帧率是编译期固定在各扩展里的（免费证书不支持 App Group 共享设置）。\n所以「选择」发生在系统广播面板：点哪个扩展，就用哪个尺寸/帧率。")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
 
                     Text("提示：若本地网络权限没开，去 设置 → 隐私与安全性 → 本地网络 打开本 App。")
                         .font(.caption2).foregroundColor(.secondary)
@@ -52,16 +36,7 @@ struct ContentView: View {
                 .padding()
             }
             .navigationBarTitle("NDI Cast", displayMode: .inline)
-            .onAppear {
-                let n = NDIPermission.warmup()
-                print("NDI warmup, sources: \(n)")
-                statusText = Status.read()
-                timer?.invalidate()
-                timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
-                    statusText = Status.read()
-                }
-            }
-            .onDisappear { timer?.invalidate() }
+            .onAppear { NDIPermission.warmup() }
         }
     }
 }
@@ -69,7 +44,7 @@ struct ContentView: View {
 struct BroadcastPicker: UIViewRepresentable {
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-        v.preferredExtension = "com.local.ndicast.broadcast"
+        // 不指定 preferredExtension，让系统列出本 App 的全部广播扩展
         v.showsMicrophoneButton = false
         return v
     }
