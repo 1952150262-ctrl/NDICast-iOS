@@ -5,14 +5,42 @@ import CoreMedia
 import CoreGraphics
 import UIKit
 
-/// 广播扩展：从共享设置读取 尺寸/帧率/旋转 → 居中方形裁剪 → NDI 发送
+// ── 编译期参数
+#if SIZE_320
+let kSize = 320
+#elseif SIZE_640
+let kSize = 640
+#elseif SIZE_FULL
+let kSize = 0          // 0 = 不裁剪，整帧输出（测量用）
+#else
+let kSize = 416
+#endif
+
+#if FPS_120
+let kFps = 120
+#else
+let kFps = 60
+#endif
+
+#if ROT_0
+let kRot = CGImagePropertyOrientation.up
+#elseif ROT_90
+let kRot = CGImagePropertyOrientation.left
+#elseif ROT_180
+let kRot = CGImagePropertyOrientation.down
+#elseif ROT_270
+let kRot = CGImagePropertyOrientation.right
+#else
+let kRot = CGImagePropertyOrientation.left
+#endif
+
+/// 广播扩展
 final class SampleHandler: RPBroadcastSampleHandler {
 
     private var sender: NDISender?
     private var context: CIContext?
-    private var side = 416
-    private var fps = 120
-    private var rotation: CGImagePropertyOrientation = .left
+    private var outW = 416
+    private var outH = 416
 
     private var frames = 0
     private var latest: CVPixelBuffer?
@@ -21,41 +49,29 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private let lock = NSLock()
 
     override func broadcastStarted(withSetupInfo: [String: NSObject]?) {
-        let cfg = SettingsStore.load()
-        side = [320, 416, 640].contains(cfg.size) ? cfg.size : 416
-        fps = cfg.fps == 120 ? 120 : 60
-        switch cfg.rotation {
-        case 180: rotation = .down
-        case 270: rotation = .right
-        default:  rotation = .left
-        }
-
-        // 回报给主 App：扩展到底读到了什么（用于判断沙盒是否共享）
-        SettingsStore.save(cfg)
-
-        Status.reset()
-        Status.write("start size=\(side) fps=\(fps) rot=\(cfg.rotation)")
-
-        let ok = NDIlib_initialize()
-        Status.write("NDIlib_initialize -> \(ok)")
-
-        sender = NDISender(side: side, fps: fps)
-        Status.write("send_create -> \(sender?.isReady == true ? "ok" : "FAILED")")
-
+        NDIlib_initialize()
         context = CIContext(options: [.cacheIntermediates: false])
-        startTicker()
+        Status.write("start size=\(kSize) fps=\(kFps) rot=\(kRot.rawValue)")
     }
 
     override func broadcastFinished() {
         ticker?.cancel(); ticker = nil
-        Status.write("finished, frames=\(frames)")
-        sender = nil
-        context = nil
+        sender = nil; context = nil
+        Status.write("finished frames=\(frames)")
+    }
+
+    private func setupSender(w: Int, h: Int) {
+        outW = w & ~1        // 保证偶数
+        outH = h & ~1
+        sender = NDISender(width: outW, height: outH, fps: kFps)
+        Status.write("sender \(outW)x\(outH) fps=\(kFps) ok=\(sender?.isReady == true)")
+        startTicker()
     }
 
     private func startTicker() {
+        ticker?.cancel()
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "ndi.tick"))
-        t.schedule(deadline: .now(), repeating: 1.0 / Double(fps), leeway: .milliseconds(1))
+        t.schedule(deadline: .now(), repeating: 1.0 / Double(kFps), leeway: .milliseconds(1))
         t.setEventHandler { [weak self] in
             guard let self = self else { return }
             self.lock.lock()
@@ -75,28 +91,40 @@ final class SampleHandler: RPBroadcastSampleHandler {
         if frames % 300 == 0 { Status.write("frames=\(frames)") }
 
         guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
-              let sender = sender,
               let context = context else { return }
 
-        let src = CIImage(cvPixelBuffer: imageBuffer).oriented(rotation)
+        let src = CIImage(cvPixelBuffer: imageBuffer).oriented(kRot)
         let ext = src.extent
         guard ext.width > 1, ext.height > 1 else { return }
 
-        let s = min(ext.width, ext.height)
-        let k = CGFloat(side) / s
-        let dx = -(ext.minX + (ext.width - s) / 2) * k
-        let dy = -(ext.minY + (ext.height - s) / 2) * k
-        let out = src.transformed(by: CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: dx, ty: dy))
+        if sender == nil {
+            if kSize == 0 {
+                setupSender(w: Int(ext.width), h: Int(ext.height))
+            } else {
+                setupSender(w: kSize, h: kSize)
+            }
+        }
+        guard let sender = sender else { return }
+
+        let out: CIImage
+        if kSize == 0 {
+            out = src.transformed(by: CGAffineTransform(translationX: -ext.minX, y: -ext.minY))
+        } else {
+            let s = min(ext.width, ext.height)
+            let k = CGFloat(kSize) / s
+            let dx = -(ext.minX + (ext.width - s) / 2) * k
+            let dy = -(ext.minY + (ext.height - s) / 2) * k
+            out = src.transformed(by: CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: dx, ty: dy))
+        }
 
         guard let pb = sender.dequeueBuffer() else { return }
-        context.render(out, to: pb, bounds: CGRect(x: 0, y: 0, width: side, height: side),
+        context.render(out, to: pb, bounds: CGRect(x: 0, y: 0, width: outW, height: outH),
                        colorSpace: CGColorSpaceCreateDeviceRGB())
 
         lock.lock()
         latest = pb
         sentSinceTick = true
         lock.unlock()
-
         sender.send(pb)
     }
 }
