@@ -15,10 +15,14 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("输出尺寸（居中方形裁剪）").font(.subheadline).foregroundColor(.secondary)
                     Picker("尺寸", selection: $size) {
-                        Text("320 × 320").tag(320)
-                        Text("416 × 416").tag(416)
+                        Text("320").tag(320)
+                        Text("416").tag(416)
+                        Text("640").tag(640)
                     }
                     .pickerStyle(.segmented)
+
+                    Text("注意：免费证书签名时 App Group 不可用，扩展里的尺寸/帧率以「构建版本」为准（本包已按 CI 编译参数固定）。")
+                        .font(.caption2).foregroundColor(.secondary)
 
                     HStack(spacing: 16) {
                         BroadcastPicker()
